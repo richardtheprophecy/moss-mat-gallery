@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Artificial Moss Mat | Gallery Prototype</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:#f5f5f5;color:#242424;font:16px/1.5 system-ui,sans-serif} header{background:white;border-bottom:1px solid #ddd;padding:20px 5%;font-size:23px;font-weight:750;color:#a83c05} main{max-width:1000px;margin:32px auto;padding:20px;background:white;border-radius:14px;display:grid;grid-template-columns:1.15fr 1fr;gap:32px} h1{font-size:28px;line-height:1.2} .stage{background:#e8eddf;border:1px solid #ccc;border-radius:10px;overflow:hidden} svg{display:block;width:100%;height:auto} .thumbs{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap} .thumbs button{border:2px solid #aaa;background:white;border-radius:8px;width:100px;padding:4px;cursor:pointer} .thumbs button[aria-pressed=true]{border:3px solid #376441} button:focus-visible{outline:3px solid #2c58a1;outline-offset:3px} .note{color:#555;font-size:14px} @media(max-width:700px){main{grid-template-columns:1fr;margin:12px;padding:16px}}
+  </style>
+</head>
+<body>
+  <header>Product gallery study</header>
+  <main>
+    <section aria-label="Product images">
+      <div class="stage" id="stage"></div>
+      <div class="thumbs" id="thumbs" aria-label="Choose a product view"></div>
+      <p class="note" id="caption"></p>
+    </section>
+    <section>
+      <p class="note">Decorative greenery · Prototype</p>
+      <h1>Large Artificial Moss Mat</h1>
+      <p>Decorative green moss mat for craft projects and wall displays.</p>
+      <p class="note">Illustrative product views, not original retailer photographs. Gallery interaction only.</p>
+    </section>
+  </main>
+  <script>
+    const views = [
+      {name:'Front view of green moss mat', tilt:0, scale:1, ground:'#e8eddf'},
+      {name:'Close-up of moss texture', tilt:0, scale:1.8, ground:'#f0eadf'},
+      {name:'Angled view of rectangular moss mat', tilt:-14, scale:.85, ground:'#e5e4dd'}
+    ];
+    const stage=document.getElementById('stage');
+    const thumbs=document.getElementById('thumbs');
+    const caption=document.getElementById('caption');
+    function artwork(view, isThumb=false){
+      let dots='';
+      const colors=['#526e2d','#799041','#3e5a32','#a4ac57','#698435'];
+      for(let i=0;i<190;i++){
+        const x=74+(i*73%251), y=66+(i*37%181), r=5+(i*11%12);
+        dots+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${colors[i%colors.length]}"/>`;
+      }
+      return `<svg viewBox="0 0 400 310" ${isThumb?'aria-hidden="true"':`role="img" aria-label="${view.name}"`} xmlns="http://www.w3.org/2000/svg"><rect width="400" height="310" fill="${view.ground}"/><g transform="translate(200 155) rotate(${view.tilt}) scale(${view.scale}) translate(-200 -155)"><rect x="55" y="48" width="290" height="214" rx="12" fill="#354c27"/>${dots}</g></svg>`;
+    }
+    function select(index){
+      stage.innerHTML=artwork(views[index]);
+      caption.textContent=`Image ${index+1} of ${views.length}: ${views[index].name}`;
+      [...thumbs.children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+    }
+    views.forEach((view,index)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.setAttribute('aria-label',view.name);
+      button.innerHTML=artwork(view,true);
+      button.addEventListener('click',()=>select(index));
+      thumbs.append(button);
+    });
+    select(0);
+  </script>
+</body>
+</html>
