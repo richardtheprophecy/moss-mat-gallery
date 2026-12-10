@@ -3,18 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Artificial Moss Mat | Gallery Prototype</title>
+  <title>Artificial Moss Mat | Accessible Product Gallery</title>
   <style>
     *{box-sizing:border-box} body{margin:0;background:#f5f5f5;color:#242424;font:16px/1.5 system-ui,sans-serif} header{background:white;border-bottom:1px solid #ddd;padding:20px 5%;font-size:23px;font-weight:750;color:#a83c05} main{max-width:1000px;margin:32px auto;padding:20px;background:white;border-radius:14px;display:grid;grid-template-columns:1.15fr 1fr;gap:32px} h1{font-size:28px;line-height:1.2} .stage{background:#e8eddf;border:1px solid #ccc;border-radius:10px;overflow:hidden} svg{display:block;width:100%;height:auto} .thumbs{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap} .thumbs button{border:2px solid #aaa;background:white;border-radius:8px;width:100px;padding:4px;cursor:pointer} .thumbs button[aria-pressed=true]{border:3px solid #376441} button:focus-visible{outline:3px solid #2c58a1;outline-offset:3px} .note{color:#555;font-size:14px} @media(max-width:700px){main{grid-template-columns:1fr;margin:12px;padding:16px}}
+    .zoom-controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
+    .zoom-controls button{font:inherit;font-weight:600;min-height:44px;border:2px solid #365c3b;border-radius:6px;background:white;color:#213d27;padding:8px 12px;cursor:pointer}
+    .zoom-controls button[aria-disabled="true"]{opacity:.65;cursor:default}
+    .thumbs button{
+      color:#242424;
+      font:600 .875rem/1.3 system-ui,sans-serif;
+      display:grid;
+      gap:5px;
+      align-content:start;
+      border:2px solid #626962;
+    }
+    .thumbs button[aria-pressed="true"]{
+      border:2px solid #376441;
+      box-shadow:inset 0 0 0 1px #376441;
+    }
+    .selection-marker{font-size:.75rem;min-height:1em}
+    button:focus-visible{
+      outline:4px solid #164a9e;
+      outline-offset:3px;
+    }
   </style>
 </head>
 <body>
-  <header>Product gallery study</header>
+  <header>Product image gallery</header>
   <main>
     <section aria-label="Product images">
       <div class="stage" id="stage"></div>
-      <div class="thumbs" id="thumbs" aria-label="Choose a product view"></div>
-      <p class="note" id="caption"></p>
+      <div class="zoom-controls" role="group" aria-label="Image magnification">
+        <button type="button" id="zoom-in">Zoom in</button>
+        <button type="button" id="zoom-out">Zoom out</button>
+        <button type="button" id="zoom-reset">Reset zoom</button>
+        <span id="zoom-level" role="status">Zoom: 100%</span>
+      </div>
+      <div class="thumbs" id="thumbs" role="group" aria-label="Choose a product view"></div>
+      <p class="note" id="caption" role="status" aria-atomic="true"></p>
     </section>
     <section>
       <p class="note">Decorative greenery · Prototype</p>
@@ -25,13 +51,36 @@
   </main>
   <script>
     const views = [
-      {name:'Front view of green moss mat', tilt:0, scale:1, ground:'#e8eddf'},
-      {name:'Close-up of moss texture', tilt:0, scale:1.8, ground:'#f0eadf'},
-      {name:'Angled view of rectangular moss mat', tilt:-14, scale:.85, ground:'#e5e4dd'}
+      {label:'Front view', name:'Front view of the full rectangular mat with light and dark green patches', tilt:0, scale:1, ground:'#e8eddf'},
+      {label:'Close-up', name:'Close-up of overlapping round shapes in several shades of green', tilt:0, scale:1.8, ground:'#f0eadf'},
+      {label:'Angled view', name:'Angled view showing the rectangular outline and rounded corners', tilt:-14, scale:.85, ground:'#e5e4dd'}
     ];
     const stage=document.getElementById('stage');
     const thumbs=document.getElementById('thumbs');
     const caption=document.getElementById('caption');
+    let zoom=1;
+    const zoomIn=document.getElementById('zoom-in');
+    const zoomOut=document.getElementById('zoom-out');
+    const zoomReset=document.getElementById('zoom-reset');
+    const zoomLevel=document.getElementById('zoom-level');
+    function setZoom(value){
+      zoom=Math.max(1,Math.min(2,value));
+      stage.querySelector('svg').style.transform='scale('+zoom+')';
+      const message='Zoom: '+Math.round(zoom*100)+'%';
+      if(zoomLevel.textContent!==message) zoomLevel.textContent=message;
+      zoomIn.setAttribute('aria-disabled',String(zoom===2));
+      zoomOut.setAttribute('aria-disabled',String(zoom===1));
+      zoomReset.setAttribute('aria-disabled',String(zoom===1));
+    }
+    zoomIn.addEventListener('click',()=>{
+      if(zoom<2) setZoom(zoom+.25);
+    });
+    zoomOut.addEventListener('click',()=>{
+      if(zoom>1) setZoom(zoom-.25);
+    });
+    zoomReset.addEventListener('click',()=>{
+      if(zoom>1) setZoom(1);
+    });
     function artwork(view, isThumb=false){
       let dots='';
       const colors=['#526e2d','#799041','#3e5a32','#a4ac57','#698435'];
@@ -43,14 +92,24 @@
     }
     function select(index){
       stage.innerHTML=artwork(views[index]);
+      setZoom(1);
       caption.textContent=`Image ${index+1} of ${views.length}: ${views[index].name}`;
-      [...thumbs.children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+      [...thumbs.children].forEach((button,i)=>{
+        const selected=i===index;
+        button.setAttribute('aria-pressed',String(selected));
+        button.querySelector('.selection-marker').textContent=selected?'Selected':'';
+      });
     }
     views.forEach((view,index)=>{
       const button=document.createElement('button');
       button.type='button';
-      button.setAttribute('aria-label',view.name);
       button.innerHTML=artwork(view,true);
+      const label=document.createElement('span');
+      label.textContent=view.label;
+      const marker=document.createElement('span');
+      marker.className='selection-marker';
+      marker.setAttribute('aria-hidden','true');
+      button.append(label,marker);
       button.addEventListener('click',()=>select(index));
       thumbs.append(button);
     });
